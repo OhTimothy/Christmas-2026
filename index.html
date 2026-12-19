@@ -854,14 +854,14 @@
     let startX = 0;
     const viewport = document.getElementById("viewport");
     viewport.addEventListener("touchstart", (e) => {
-      startX = e.touches[0].clientX;
+    startX = e.touches[0].clientX;
     }, { passive: true });
 
     viewport.addEventListener("touchend", (e) => {
-      const diff = startX - e.changedTouches[0].clientX;
-      if (Math.abs(diff) > 50) {
-        if (diff > 0) goTo(current + 1);
-        else goTo(current - 1);
+    const diff = startX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) goTo(current + 1);
+      else goTo(current - 1);
       }
     }, { passive: true });
 
