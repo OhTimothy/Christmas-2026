@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 성탄 인사 & 사역 소식</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg-dark: #0f1c2e;
+      --bg-card: rgba(22, 40, 64, 0.85);
+      --accent: #e5b869;
+      --accent-soft: rgba(229, 184, 105, 0.15);
+      --text-main: #f5f7fa;
+      --text-sub: #b8c7d9;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    /* 눈 내리는 배경 캔버스 */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 상단 바 */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+      background: linear-gradient(to bottom, rgba(15, 28, 46, 0.92), transparent);
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .music-btn {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(229, 184, 105, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .music-btn:hover {
+      background: var(--accent);
+      color: var(--bg-dark);
+    }
+
+    .page-indicator {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      letter-spacing: 0.08em;
+    }
+
+    /* 슬라이드 컨테이너 */
+    .slider-viewport {
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+      z-index: 10;
+    }
+
+    .slides-track {
+      display: flex;
+      width: 600%;
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide {
+      width: 16.6667%;
+      height: 100%;
+      padding: 80px 24px 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 720px;
+      margin: auto;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 5vw, 3rem);
+      line-height: 1.3;
+      margin-bottom: 18px;
+      word-break: keep-all;
+    }
+
+    h2 {
+      font-size: clamp(1.5rem, 4vw, 2.3rem);
+      line-height: 1.35;
+      margin-bottom: 16px;
+      word-break: keep-all;
+    }
+
+    p {
+      font-size: clamp(0.95rem, 2.2vw, 1.06rem);
+      line-height: 1.8;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 28px;
+      margin-top: 20px;
+      text-align: left;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 성경 구절 인용구 (02번 슬라이드) */
+    .scripture-quote {
+      border-left: 3px solid var(--accent);
+      padding: 10px 16px;
+      margin-bottom: 22px;
+      background: rgba(229, 184, 105, 0.08);
+      border-radius: 0 10px 10px 0;
+      color: var(--accent);
+      font-size: clamp(0.95rem, 2.2vw, 1.05rem);
+      font-weight: 600;
+      line-height: 1.65;
+      word-break: keep-all;
+    }
+
+    .letter-body p + p {
+      margin-top: 14px;
+    }
+
+    .letter-closing {
+      margin-top: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .letter-signature {
+      margin-top: 18px;
+      text-align: right;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    /* 통계 그리드 (04번 슬라이드) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    @media (min-width: 600px) {
+      .stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 14px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .stat-num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-num-group {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .stat-unit {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .stat-divider {
+      margin: 0 4px;
+      color: var(--text-sub);
+      font-size: 0.95rem;
+    }
+
+    /* 일정 테이블 (05번 슬라이드) */
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      font-size: 0.95rem;
+      background: var(--bg-card);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .info-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .info-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .info-table td:first-child {
+      font-weight: 700;
+      color: var(--accent);
+      width: 90px;
+    }
+
+    /* 버튼 */
+    .cta-btn {
+      display: inline-block;
+      margin-top: 24px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg-dark);
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      opacity: 0.92;
+    }
+
+    /* 하단 네비게이션 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 76px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to top, rgba(15, 28, 46, 0.95), transparent);
+      z-index: 100;
+    }
+
+    .nav-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .dot.active {
+      width: 22px;
+      border-radius: 99px;
+      background: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- 배경음악 (자바스크립트에서 3곡 중 1곡 랜덤 선택) -->
+  <audio id="bgm" autoplay loop preload="auto"></audio>
+
+  <header class="topbar">
+    <div class="brand">Merry Christmas 2026</div>
+    <div class="top-controls">
+      <!-- 기본 상태를 '음악 ON'으로 설정 (누르면 꺼짐) -->
+      <button class="music-btn" id="musicToggle">음악 ON</button>
+      <div class="page-indicator" id="pageIndicator">01 / 06</div>
+    </div>
+  </header>
+
+  <main class="slider-viewport" id="viewport">
+    <div class="slides-track" id="track">
+
+      <!-- 01 -->
+      <section class="slide">
+        <div class="slide-inner">
+          <span class="eyebrow">Walking together in the joy of Christmas</span>
+          <h1>귀한 동역자들과,<br>성탄의 기쁨을 나눕니다.</h1>
+          <p>올 한 해 기도와 사랑으로 같은 길을 걸어주신 모든 분께<br>깊은 감사를 담아 성탄의 평안과 축복을 전합니다.</p>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="slide">
+        <div class="slide-inner">
+          <span class="eyebrow">With Gratitude &amp; Joy</span>
+          <h2>기쁜 성탄,<br>주님의 은혜와 평안을 전합니다.</h2>
+          <div class="card letter-body">
+            <div class="scripture-quote">
+              "하늘에는 영광이요, 땅에서는 하나님이 기뻐하신 사람들 중에 평화로다."
+            </div>
+            <p>함께 예닮삶의 길을 걷는 귀한 동역자 여러분, <br>우리 주 예수 그리스도의 성탄을 맞아 크신 은혜와 평강이 가득하기를 진심으로 축복합니다.</p>
+            <p>성탄절은 세상의 화려한 축제가 아니라, <br>가장 높으신 하나님께서 죄인 된 우리를 살리시려 가장 낮은 이 땅에 찾아오신 <strong style="color: var(--accent);">'구원의 기적'</strong>입니다. <br>또한 우리가 평생 닮아가야 할 사랑과 겸손의 가장 완전한 본이 되신 날입니다.</p>
+            <p>예닮삶을 걸어가는 우리의 걸음이 때로 버거울지라도, <br>하늘 보좌를 버리고 이 땅에 오신 주님께서 지금도 <strong style="color: var(--accent);">'임마누엘'</strong>로 함께 걸어주십니다. <br>이 성탄의 계절에 구주 예수 그리스도를 마음 깊이 모시고, <br>주님을 닮은 사랑과 참된 평안, <br>구원의 기쁨을 풍성히 누리시기를 간절히 기도합니다.</p>
+            <p class="letter-closing">메리 크리스마스!</p>
+            <div class="letter-signature">수원중앙침례교회 담임목사 고명진</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 (CSS + HTML + JS 통합본) -->
+      <style>
+        .c3-wrapper {
+          width: 100%;
+          max-width: 520px;
+          margin: 0 auto;
+        }
+        .c3-viewport {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 3 / 2; /* 6×4 사진 비율 고정 */
+          border-radius: 16px;
+          overflow: hidden;
+          border: 1px solid rgba(229, 184, 105, 0.28);
+          background: linear-gradient(135deg, #223b5c, #142438);
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+        .c3-track {
+          display: flex;
+          width: 100%;
+          height: 100%;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          scroll-behavior: smooth;
+          scrollbar-width: none;
+          touch-action: pan-x;
+        }
+        .c3-track::-webkit-scrollbar {
+          display: none;
+        }
+        .c3-slide {
+          flex: 0 0 100%;
+          width: 100%;
+          height: 100%;
+          scroll-snap-align: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #cbd5e1;
+          font-size: 0.9rem;
+        }
+        .c3-slide img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+        .c3-btn {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          border: none;
+          background: rgba(9, 21, 37, 0.65);
+          color: #fff;
+          font-size: 1.4rem;
+          line-height: 1;
+          cursor: pointer;
+          z-index: 10;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .c3-btn:hover { background: rgba(9, 21, 37, 0.9); }
+        .c3-btn.prev { left: 10px; }
+        .c3-btn.next { right: 10px; }
+        .c3-counter {
+          position: absolute;
+          right: 12px;
+          bottom: 12px;
+          background: rgba(255, 255, 255, 0.92);
+          color: #0b192c;
+          font-size: 0.78rem;
+          font-weight: 700;
+          padding: 3px 10px;
+          border-radius: 999px;
+          z-index: 10;
+          font-variant-numeric: tabular-nums;
+        }
+        .c3-dots {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 7px;
+          margin-top: 14px;
+        }
+        .c3-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.3);
+          border: none;
+          padding: 0;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+        .c3-dot.active {
+          width: 18px;
+          border-radius: 999px;
+          background: #e5b869;
+        }
+        .c3-caption {
+          margin-top: 12px;
+          font-size: 0.95rem;
+          color: #f8fafc;
+          font-weight: 600;
+          min-height: 1.4em;
+        }
+        .c3-hint {
+          display: inline-block;
+          margin-top: 10px;
+          background: rgba(229, 184, 105, 0.16);
+          border: 1px solid rgba(229, 184, 105, 0.28);
+          color: #e5b869;
+          font-size: 0.8rem;
+          font-weight: 600;
+          padding: 5px 14px;
+          border-radius: 999px;
+        }
+      </style>
+
+      <section class="slide">
+        <div class="slide-inner">
+          <span class="eyebrow">2026 Moments</span>
+          <h2>사역의 현장에서<br>주님은 늘 우리와 함께 하셨습니다.</h2>
+
+          <div class="c3-wrapper">
+            <div class="c3-viewport">
+              <button type="button" class="c3-btn prev" id="c3Prev" aria-label="이전 사진">&#8249;</button>
+              <div class="c3-track" id="c3Track">
+                <div class="c3-slide" data-caption="2026 예닮삶">
+                  <img src="01.jpg" alt="사역 사진 1" onerror="this.parentElement.textContent='01.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="2026 예닮삶">
+                  <img src="02.jpg" alt="사역 사진 2" onerror="this.parentElement.textContent='02.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="2026 라면트리">
+                  <img src="04.jpg" alt="사역 사진 3" onerror="this.parentElement.textContent='04.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="마구간의 사랑이야기">
+                  <img src="03.jpg" alt="사역 사진 4" onerror="this.parentElement.textContent='03.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="마구간의 사랑이야기">
+                  <img src="09.jpg" alt="사역 사진 5" onerror="this.parentElement.textContent='09.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="2026 홀리윈페스티벌">
+                  <img src="05.jpg" alt="사역 사진 6" onerror="this.parentElement.textContent='05.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="2026 홀리윈페스티벌">
+                  <img src="08.jpg" alt="사역 사진 7" onerror="this.parentElement.textContent='08.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="새성전입당 1주년 총동원주일">
+                  <img src="06.jpg" alt="사역 사진 8" onerror="this.parentElement.textContent='06.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="새성전입당 1주년 총동원주일">
+                  <img src="07.jpg" alt="사역 사진 9" onerror="this.parentElement.textContent='07.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="담임목사님과 함께하는 성지순례">
+                  <img src="11.jpg" alt="사역 사진 10" onerror="this.parentElement.textContent='11.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="제2차 몽골바이블올림피아드">
+                  <img src="12.jpg" alt="사역 사진 11" onerror="this.parentElement.textContent='12.jpg 파일을 찾을 수 없습니다'">
+                </div>
+                <div class="c3-slide" data-caption="제2차 몽골바이블올림피아드">
+                  <img src="13.jpg" alt="사역 사진 12" onerror="this.parentElement.textContent='13.jpg 파일을 찾을 수 없습니다'">
+                </div>
+              </div>
+              <button type="button" class="c3-btn next" id="c3Next" aria-label="다음 사진">&#8250;</button>
+              <div class="c3-counter" id="c3Counter">1 / 12</div>
+            </div>
+
+            <div class="c3-dots" id="c3Dots"></div>
+            <div class="c3-caption" id="c3Caption">2026 예닮삶</div>
+            <div class="c3-hint">사진 더 보기 &gt; 옆으로 스크롤</div>
+          </div>
+        </div>
+      </section>
+
+      <script>
+        (function () {
+          const track = document.getElementById("c3Track");
+          if (!track) return;
+          const slides = Array.from(track.querySelectorAll(".c3-slide"));
+          const prevBtn = document.getElementById("c3Prev");
+          const nextBtn = document.getElementById("c3Next");
+          const counterEl = document.getElementById("c3Counter");
+          const dotsWrap = document.getElementById("c3Dots");
+          const captionEl = document.getElementById("c3Caption");
+          let idx = 0;
+
+          dotsWrap.innerHTML = "";
+          slides.forEach((_, i) => {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "c3-dot" + (i === 0 ? " active" : "");
+            dot.addEventListener("click", (e) => { e.stopPropagation(); go(i); });
+            dotsWrap.appendChild(dot);
+          });
+          const dots = Array.from(dotsWrap.querySelectorAll(".c3-dot"));
+
+          function update(i) {
+            idx = i;
+            counterEl.textContent = (i + 1) + " / " + slides.length;
+            captionEl.textContent = slides[i].dataset.caption || "";
+            dots.forEach((d, k) => d.classList.toggle("active", k === i));
+          }
+
+          function go(i) {
+            const target = (i + slides.length) % slides.length;
+            const w = track.clientWidth || track.getBoundingClientRect().width;
+            track.scrollTo({ left: target * w, behavior: "smooth" });
+            update(target);
+          }
+
+          prevBtn.addEventListener("click", (e) => { e.stopPropagation(); go(idx - 1); });
+          nextBtn.addEventListener("click", (e) => { e.stopPropagation(); go(idx + 1); });
+
+          track.addEventListener("scroll", () => {
+            const w = track.clientWidth || 1;
+            const current = Math.round(track.scrollLeft / w);
+            if (current !== idx && current >= 0 && current < slides.length) {
+              update(current);
+            }
+          });
+
+          update(0);
+        })();
+      </script>
+
+      <!-- 04 -->
+      <section class="slide">
+        <div class="slide-inner">
+          <span class="eyebrow">2026 · Fruits of Faith</span>
+          <h2>예닮삶의 자리마다,<br>은혜의 열매가 자랐습니다.</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">새가족 등록</div>
+              <div class="stat-num-group">
+                <span class="stat-num" data-target="407">0</span><span class="stat-unit">명</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">수침자</div>
+              <div class="stat-num-group">
+                <span class="stat-num" data-target="215">0</span><span class="stat-unit">명</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">교육훈련</div>
+              <div class="stat-num-group">
+                <span class="stat-num" data-target="864">0</span><span class="stat-unit">명</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">예닮삶 &amp; 부흥집회</div>
+              <div class="stat-num-group">
+                <span class="stat-num" data-target="12">0</span><span class="stat-unit">회</span>
+                <span class="stat-divider">/</span>
+                <span class="stat-num" data-target="14385">0</span><span class="stat-unit">명</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">단기선교</div>
+              <div class="stat-num-group">
+                <span class="stat-num" data-target="5">0</span><span class="stat-unit">회</span>
+                <span class="stat-divider">/</span>
+                <span class="stat-num" data-target="1122">0</span><span class="stat-unit">영접</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">선교후원</div>
+              <div class="stat-num-group">
+                <span class="stat-num" data-target="108">0</span><span class="stat-unit">유닛</span>
+                <span class="stat-divider">/</span>
+                <span class="stat-num" data-target="6">0</span><span class="stat-unit">억원</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="slide">
+        <div class="slide-inner">
+          <span class="eyebrow">With You This Season</span>
+          <h2>함께 모여 기쁨을 나누는<br>따뜻한 연말의 자리</h2>
+          <table class="info-table">
+            <tr>
+              <td>12/23</td>
+              <td><strong style="color: var(--accent);">마구간의 사랑이야기</strong> – 수원역 광장 – 오전 10시</td>
+            </tr>
+            <tr>
+              <td>12/24</td>
+              <td><strong style="color: var(--accent);">성탄전야축제</strong> 왕이 오셨다! (The King has come!) – 중앙예닮홀 (J층) – 오후 7시</td>
+            </tr>
+            <tr>
+              <td>12/25</td>
+              <td><strong style="color: var(--accent);">성탄감사예배</strong> – 중앙예닮홀 (J층) – 오전 9시 / 오전 11시 30분</td>
+            </tr>
+            <tr>
+              <td>12/31</td>
+              <td><strong style="color: var(--accent);">송년감사음악회&amp;송구영신예배</strong> – 중앙예닮홀 (J층) – 오후 10시</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- 06 -->
+      <section class="slide">
+        <div class="slide-inner">
+          <span class="eyebrow">Merry Christmas</span>
+          <h2>기쁜 성탄의 평강이<br>머무는 곳마다 가득하시길.</h2>
+          <p>가장 낮은 곳에 찾아오신 주님의 사랑과 기쁨이<br>가정과 일터, 걸음마다 풍성히 넘치시기를 기도합니다.</p>
+          <p style="margin-top: 12px; color: var(--accent); font-weight: 700;">예닮소망 고명진</p>
+          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px;">
+            <a href="https://www.central.or.kr" target="_blank" rel="noopener noreferrer" class="cta-btn" style="margin-top: 0;">교회 홈페이지 ↗</a>
+            <a href="https://www.youtube.com/channel/UC5JFLdlLe5_XMkVQuT6t7NQ" target="_blank" rel="noopener noreferrer" class="cta-btn" style="margin-top: 0; background: transparent; color: var(--accent); border: 1px solid var(--accent);">공식 유튜브 채널 ↗</a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn" id="prevBtn">← 이전</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav-btn" id="nextBtn">다음 →</button>
+  </nav>
+
+  <script>
+    /* 눈 내리는 효과 */
+    const canvas = document.getElementById("snow-canvas");
+    const ctx = canvas.getContext("2d");
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    const flakes = Array.from({ length: 65 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 2.5 + 0.8,
+      d: Math.random() * 0.8 + 0.3,
+      vx: (Math.random() - 0.5) * 0.4
+    }));
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      for (const f of flakes) {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      for (const f of flakes) {
+        f.y += f.d;
+        f.x += f.vx;
+        if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+        if (f.x > width) f.x = 0;
+        if (f.x < 0) f.x = width;
+      }
+      requestAnimationFrame(drawSnow);
+    }
+    window.addEventListener("resize", () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    drawSnow();
+
+    /* 슬라이드 컨트롤 */
+    const totalSlides = 6;
+    let current = 0;
+
+    const track = document.getElementById("track");
+    const indicator = document.getElementById("pageIndicator");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dotsWrap = document.getElementById("dots");
+    const musicToggle = document.getElementById("musicToggle");
+    const bgm = document.getElementById("bgm");
+
+    for (let i = 0; i < totalSlides; i++) {
+      const dot = document.createElement("div");
+      dot.className = "dot" + (i === 0 ? " active" : "");
+      dot.addEventListener("click", () => goTo(i));
+      dotsWrap.appendChild(dot);
+    }
+
+    function animateNumbers() {
+      const nums = document.querySelectorAll(".stat-num");
+      nums.forEach(el => {
+        const target = parseInt(el.dataset.target, 10);
+        let count = 0;
+        const step = Math.max(1, Math.ceil(target / 40));
+        const timer = setInterval(() => {
+          count += step;
+          if (count >= target) {
+            el.textContent = target.toLocaleString();
+            clearInterval(timer);
+          } else {
+            el.textContent = count.toLocaleString();
+          }
+        }, 25);
+      });
+    }
+
+    function goTo(index) {
+      current = Math.max(0, Math.min(totalSlides - 1, index));
+      track.style.transform = `translateX(-${current * (100 / totalSlides)}%)`;
+      indicator.textContent = `${String(current + 1).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")}`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === totalSlides - 1;
+
+      document.querySelectorAll(".dot").forEach((d, i) => {
+        d.classList.toggle("active", i === current);
+      });
+
+      if (current === 3) animateNumbers();
+    }
+
+    prevBtn.addEventListener("click", () => goTo(current - 1));
+    nextBtn.addEventListener("click", () => goTo(current + 1));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") goTo(current + 1);
+      if (e.key === "ArrowLeft") goTo(current - 1);
+    });
+
+    let startX = 0;
+    const viewport = document.getElementById("viewport");
+    viewport.addEventListener("touchstart", (e) => {
+      startX = e.touches[0].clientX;
+    }, { passive: true });
+
+    viewport.addEventListener("touchend", (e) => {
+      const diff = startX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) goTo(current + 1);
+        else goTo(current - 1);
+      }
+    }, { passive: true });
+
+    /* 배경음악 3곡 랜덤 선택 (기본 ON, 클릭 시 OFF) */
+    const playlist = [
+      "the-first-noel-orchestral.mp3",
+      "the-first-noel-orchestral.mp3",
+      "the-first-noel-orchestral.mp3",
+    ];
+    let randomIndex = Math.floor(Math.random() * playlist.length);
+    bgm.src = playlist[randomIndex];
+    bgm.load();
+
+    let isPlaying = false;
+    let userMuted = false; // 사용자가 직접 껐는지 기억
+
+    function updateMusicBtn() {
+      musicToggle.textContent = isPlaying ? "음악 ON" : "음악 OFF";
+    }
+
+    function tryPlayMusic() {
+      if (userMuted) return;
+      bgm.play().then(() => {
+        isPlaying = true;
+        updateMusicBtn();
+      }).catch(() => {
+        // 브라우저가 자동재생을 막은 상태: 버튼은 ON 의도를 유지하고 첫 터치 시 바로 재생
+        isPlaying = false;
+        musicToggle.textContent = "음악 ON";
+      });
+    }
+
+    musicToggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isPlaying || musicToggle.textContent === "음악 ON") {
+        // 켜져 있거나 ON 상태일 때 누르면 OFF
+        bgm.pause();
+        isPlaying = false;
+        userMuted = true;
+        updateMusicBtn();
+      } else {
+        // OFF 상태에서 다시 누르면 ON
+        userMuted = false;
+        bgm.play().then(() => {
+          isPlaying = true;
+          updateMusicBtn();
+        }).catch(() => {
+          alert(`같은 폴더에 ${playlist[randomIndex]} 파일이 있는지 확인해 주세요.`);
+        });
+      }
+    });
+
+    // 페이지 열자마자 자동재생 시도
+    tryPlayMusic();
+
+    // 자동재생이 막혀 있었을 때, 화면의 다른 곳을 처음 클릭/터치하면 바로 재생
+    const startOnFirstInteract = (e) => {
+      if (e.target === musicToggle) return;
+      if (!isPlaying && !userMuted) {
+        tryPlayMusic();
+      }
+      window.removeEventListener("click", startOnFirstInteract);
+      window.removeEventListener("touchstart", startOnFirstInteract);
+    };
+    window.addEventListener("click", startOnFirstInteract);
+    window.addEventListener("touchstart", startOnFirstInteract);
+
+    goTo(0);
+  </script>
+</body>
+</html>
