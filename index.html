@@ -852,18 +852,30 @@
     });
 
     let startX = 0;
-    const viewport = document.getElementById("viewport");
-    viewport.addEventListener("touchstart", (e) => {
-    startX = e.touches[0].clientX;
-    }, { passive: true });
+  let ignoreSwipe = false; // ← 사진 영역 터치인지 기억하는 변수 추가
+  const viewport = document.getElementById("viewport");
 
-    viewport.addEventListener("touchend", (e) => {
+  viewport.addEventListener("touchstart", (e) => {
+    // 손가락이 사진 캐러셀(.c3-viewport) 위에서 닿았으면 전체 페이지 넘김 무시
+    if (e.target.closest(".c3-viewport")) {
+      ignoreSwipe = true;
+      return;
+    }
+    ignoreSwipe = false;
+    startX = e.touches[0].clientX;
+  }, { passive: true });
+
+  viewport.addEventListener("touchend", (e) => {
+    if (ignoreSwipe) {
+      ignoreSwipe = false;
+      return;
+    }
     const diff = startX - e.changedTouches[0].clientX;
     if (Math.abs(diff) > 50) {
       if (diff > 0) goTo(current + 1);
       else goTo(current - 1);
-      }
-    }, { passive: true });
+    }
+  }, { passive: true });
 
     /* 배경음악 3곡 랜덤 선택 (기본 ON, 클릭 시 OFF) */
     const playlist = [
